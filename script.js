@@ -50,9 +50,47 @@ document.addEventListener('DOMContentLoaded', function() {
     yearSpan.textContent = new Date().getFullYear();
     document.querySelector('footer p:last-child').appendChild(yearSpan);
 });
-<script>
-  document.querySelectorAll('a[href^="http"], a[href$=".html"]').forEach(link => {
-    link.setAttribute('target', '_blank');
-    link.setAttribute('rel', 'noopener noreferrer');
-  });
-</script>
+
+// Reports this page's height to the DecoNetwork Help Center
+// Sizes the article frame to fit the page content
+(function () {
+  if (window.parent === window) return;   // opened directly, not in a frame
+
+  var last = -1;
+  var queued = false;
+
+  // The height of the page's content: the body's box plus its own margins.
+  function contentHeight() {
+    var body = document.body;
+    var cs = window.getComputedStyle(body);
+    return Math.ceil(
+      body.getBoundingClientRect().height +
+      (parseFloat(cs.marginTop) || 0) +
+      (parseFloat(cs.marginBottom) || 0)
+    );
+  }
+
+  function post() {
+    queued = false;
+    var h = contentHeight();
+    if (h === last) return;   // only report real changes
+    last = h;
+    // The height isn't private, so any page that embeds this one may receive it.
+    window.parent.postMessage({ type: 'resize', height: h }, '*');
+  }
+
+  // Wait for the next frame, so a burst of changes is reported once
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    window.requestAnimationFrame(post);
+  }
+
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(schedule).observe(document.body);
+  }
+  window.addEventListener('load', schedule);
+  window.addEventListener('resize', schedule);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+  schedule();
+})();
