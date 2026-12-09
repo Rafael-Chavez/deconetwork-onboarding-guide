@@ -59,15 +59,11 @@ document.addEventListener('DOMContentLoaded', function() {
   var last = -1;
   var queued = false;
 
-  // The height of the page's content: the body's box plus its own margins.
+  // The height of the page's content. The <html> box holds everything, including margins of the
+  // first and last elements that pass through <body>, and (unlike scrollHeight) is never
+  // stretched to the frame's height.
   function contentHeight() {
-    var body = document.body;
-    var cs = window.getComputedStyle(body);
-    return Math.ceil(
-      body.getBoundingClientRect().height +
-      (parseFloat(cs.marginTop) || 0) +
-      (parseFloat(cs.marginBottom) || 0)
-    );
+    return Math.ceil(document.documentElement.getBoundingClientRect().height);
   }
 
   function post() {
@@ -87,7 +83,9 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   if ('ResizeObserver' in window) {
-    new ResizeObserver(schedule).observe(document.body);
+    var ro = new ResizeObserver(schedule);
+    ro.observe(document.documentElement);
+    ro.observe(document.body);
   }
   window.addEventListener('load', schedule);
   window.addEventListener('resize', schedule);
